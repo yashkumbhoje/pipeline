@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps CI/CD Interactive Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #111827;
+            --bg-card-hover: #1f2937;
+            --border-color: #1f2937;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-purple: #8b5cf6;
+            --accent-amber: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 30px 20px;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(17,24,39,0.9), rgba(31,41,55,0.4));
+            border: 1px solid var(--border-color);
+            padding: 24px 30px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--accent-cyan), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand p { font-size: 0.875rem; color: var(--text-muted); margin-top: 4px; }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .metric-title { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+        .metric-value { font-size: 1.6rem; font-weight: 700; margin-top: 8px; font-family: 'Fira Code', monospace; }
+        .metric-sub { font-size: 0.75rem; color: var(--accent-cyan); margin-top: 4px; }
+
+        .pipeline-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; display: flex; justify-content: space-between; }
+
+        .pipeline-stepper { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+        .step-node {
+            background: #182232;
+            border: 1px solid var(--accent-cyan);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .step-header { display: flex; justify-content: space-between; }
+        .step-number { font-size: 0.75rem; font-family: 'Fira Code', monospace; color: var(--accent-cyan); }
+        .step-status { font-size: 0.75rem; color: var(--accent-green); font-weight: 600; }
+        .step-name { font-size: 0.95rem; font-weight: 600; }
+        .step-cmd { font-size: 0.75rem; font-family: 'Fira Code', monospace; color: var(--text-muted); }
+
+        .content-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        @media (max-width: 900px) { .content-layout { grid-template-columns: 1fr; } }
+
+        .table-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; }
+        .custom-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+        .custom-table th { padding: 12px 16px; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border-color); }
+        .custom-table td { padding: 14px 16px; font-size: 0.875rem; border-bottom: 1px solid #1f2937; }
+
+        .roll-badge { font-family: 'Fira Code', monospace; background: #1e293b; color: var(--accent-cyan); padding: 4px 8px; border-radius: 6px; font-weight: 600; border: 1px solid #334155; }
+        .student-pill { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+        .avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; color: #fff; }
+        .status-tag { display: inline-flex; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+
+        .terminal-card { background: #050811; border: 1px solid #1f2937; border-radius: 16px; padding: 20px; font-family: 'Fira Code', monospace; }
+        .terminal-header { display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid #111827; margin-bottom: 10px; }
+        .window-dots { display: flex; gap: 6px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .dot-red { background: #ef4444; } .dot-yellow { background: #f59e0b; } .dot-green { background: #10b981; }
+        .terminal-logs { font-size: 0.75rem; line-height: 1.6; color: #d1d5db; }
+        .log-info { color: var(--accent-cyan); } .log-success { color: var(--accent-green); } .log-cmd { color: var(--accent-purple); }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header>
+        <div class="brand">
+            <h1>⚡ DevOps Automated Deployment Portal</h1>
+            <p>Lab Experiment #5: GitHub & Jenkins Continuous Integration Workflow</p>
+        </div>
+        <div class="live-badge">
+            <span class="pulse-dot"></span>
+            JENKINS PIPELINE ACTIVE
+        </div>
+    </header>
+
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-title">Target Branch</div>
+            <div class="metric-value" style="color: var(--accent-cyan);">origin/main</div>
+            <div class="metric-sub">GitHub Repository Connected</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">Build Status</div>
+            <div class="metric-value" style="color: var(--accent-green);">SUCCESS</div>
+            <div class="metric-sub">Pipeline Passed</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">Trigger Mechanism</div>
+            <div class="metric-value">Poll SCM</div>
+            <div class="metric-sub">Schedule: H/5 * * * *</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">Deployment Path</div>
+            <div class="metric-value" style="font-size: 1.1rem; margin-top: 14px;">C:\jenkins_site\</div>
+            <div class="metric-sub">Local Web Destination</div>
+        </div>
+    </div>
+
+    <div class="pipeline-card">
+        <div class="section-title">
+            <span>Automated Jenkinsfile Stages</span>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Agent: Any</span>
+        </div>
+        <div class="pipeline-stepper">
+            <div class="step-node">
+                <div class="step-header">
+                    <span class="step-number">STAGE 1</span>
+                    <span class="step-status">Passed</span>
+                </div>
+                <div class="step-name">Checkout SCM</div>
+                <div class="step-cmd">git pull origin main</div>
+            </div>
+            <div class="step-node">
+                <div class="step-header">
+                    <span class="step-number">STAGE 2</span>
+                    <span class="step-status">Passed</span>
+                </div>
+                <div class="step-name">Validate Build</div>
+                <div class="step-cmd">if exist index.html</div>
+            </div>
+            <div class="step-node">
+                <div class="step-header">
+                    <span class="step-number">STAGE 3</span>
+                    <span class="step-status">Passed</span>
+                </div>
+                <div class="step-name">Deploy Web Application</div>
+                <div class="step-cmd">xcopy /Y index.html C:\jenkins_site</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-layout">
+        <div class="table-card">
+            <div class="section-title">
+                <span>Classroom Commit Log</span>
+                <span style="font-size: 0.8rem; color: var(--accent-cyan);">Live Contributions</span>
+            </div>
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Roll No</th>
+                        <th>Student Name</th>
+                        <th>Commit Message</th>
+                        <th>Pipeline Status</th>
+                    </tr>
+                </thead>
+                <tbody id="student-table-body">
+                    <tr>
+                        <td><span class="roll-badge">514</span></td>
+                        <td>
+                            <div class="student-pill">
+                                <div class="avatar">YK</div>
+                                Yash Kumbhar
+                            </div>
+                        </td>
+                        <td>Initial pipeline dashboard setup</td>
+                        <td><span class="status-tag">● Deployed</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="terminal-card">
+            <div class="terminal-header">
+                <div class="window-dots">
+                    <div class="dot dot-red"></div>
+                    <div class="dot dot-yellow"></div>
+                    <div class="dot dot-green"></div>
+                </div>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Jenkins Console Output</span>
+            </div>
+            <div class="terminal-logs">
+                <div class="log-line log-info">[INFO] Started by SCM change trigger</div>
+                <div class="log-line log-cmd">> git fetch --tags --force --progress</div>
+                <div class="log-line log-cmd">> git checkout -f origin/main</div>
+                <div class="log-line log-info">[STAGE] Checkout Code: SUCCESS</div>
+                <div class="log-line log-cmd">> bat "if exist index.html (echo File exists)"</div>
+                <div class="log-line">[LOG] File validation passed.</div>
+                <div class="log-line log-info">[STAGE] Validate Build: SUCCESS</div>
+                <div class="log-line log-cmd">> xcopy /Y index.html C:\jenkins_site\</div>
+                <div class="log-line log-success">1 File(s) copied.</div>
+                <div class="log-line log-success">[SUCCESS] Pipeline completed in 2.4s</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
